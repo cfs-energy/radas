@@ -141,26 +141,37 @@ global_units = {
 }
 
 
+def to_global_units(attribute: str, value: dict, verbose: int = 0) -> Quantity:
+    """Return a config global as a Quantity in global_units, rounded to 6 significant figures.
+
+    Rounding applies in any units, so equal values give the same index, and stops float error from the
+    conversion defeating an exact lookup. Conversion warns at verbose >= 1; rounding that changes a value
+    beyond float error warns at any verbosity.
+    """
+    quantity = Quantity(value["value"], value["units"])
+    target = global_units.get(attribute)
+    if target is None:
+        return quantity
+    needs_conversion = quantity.units != target
+    converted = convert_units(quantity, target) if needs_conversion else quantity
+    rounded = np.vectorize(lambda x: float(f"{x:.6g}"), otypes=[float])(converted.magnitude)
+    description = f"{attribute} from '{value['units']}' to '{target:~P}'" if needs_conversion else f"{attribute} in '{target:~P}'"
+    if not np.allclose(rounded, converted.magnitude, rtol=1e-12, atol=0.0, equal_nan=True):
+        warnings.warn(f"Rounded {description} to 6 significant figures.")
+    elif needs_conversion and verbose:
+        warnings.warn(f"Converted {description}.")
+    return Quantity(rounded, converted.units)
+
+
 def write_global_attributes(dataset: xr.Dataset, global_config: dict, verbose: int = 0) -> xr.Dataset:
     """Attach global configuration parameters to the dataset as attributes or DataArrays.
 
-    Globals in global_units are converted to those units and rounded to 6 significant figures, so that
-    float error from the conversion cannot defeat an exact lookup of the index. Conversion warns at
-    verbose >= 1; rounding that changes a value beyond float error warns at any verbosity.
+    Globals in global_units are written in those units (see to_global_units).
     """
     for attribute, value in global_config.items():
         if isinstance(value, dict):
             # Complex attributes (with units) are added as coordinates/DataArrays
-            quantity = Quantity(value["value"], value["units"])
-            if attribute in global_units and quantity.units != global_units[attribute]:
-                converted = convert_units(quantity, global_units[attribute])
-                rounded = np.vectorize(lambda x: float(f"{x:.6g}"), otypes=[float])(converted.magnitude)
-                description = f"{attribute} from '{value['units']}' to '{global_units[attribute]:~P}'"
-                if not np.allclose(rounded, converted.magnitude, rtol=1e-12, atol=0.0, equal_nan=True):
-                    warnings.warn(f"Rounded {description} to 6 significant figures.")
-                elif verbose:
-                    warnings.warn(f"Converted {description}.")
-                quantity = Quantity(rounded, converted.units)
+            quantity = to_global_units(attribute, value, verbose)
             if np.ndim(value["value"]) >= 1:
                 dataset[attribute] = xr.DataArray(quantity, coords={f"dim_{attribute}": quantity.magnitude})
             else:
