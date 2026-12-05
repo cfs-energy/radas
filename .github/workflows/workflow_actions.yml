@@ -60,8 +60,10 @@ jobs:
           poetry --no-interaction update --with dev
           poetry show --top-level --with dev --no-truncate
 
+      # The floor is read from .github/coverage_floor and enforced in CI only, so partial local runs pass.
+      # It is measured coverage minus 3 points, rounded down.
       - name: Run Pytest
-        run: poetry run pytest --cov-fail-under=81  # the coverage floor is enforced in CI only, so partial local runs pass
+        run: poetry run pytest --cov-fail-under="$(cat .github/coverage_floor)"
 
       - name: Smoke test package installation
         run: |
