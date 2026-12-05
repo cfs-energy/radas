@@ -108,6 +108,7 @@ def test_compare_results_to_mavrin_reference(output_dir, selected_species):
 
 
 @pytest.mark.order(7)
+@pytest.mark.filterwarnings("ignore:Converted")  # config may use non-default units
 @pytest.mark.filterwarnings("error")
 def test_cli(radas_dir, selected_species):
     from click.testing import CliRunner

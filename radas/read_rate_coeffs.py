@@ -57,7 +57,7 @@ def read_rate_coeff(data_file_dir, species_name, config, verbose=0):
         created=datetime.date.today().strftime("%Y-%b-%d"),
     )
 
-    return write_global_attributes(dataset, config["globals"])
+    return write_global_attributes(dataset, config["globals"], verbose=verbose)
 
 
 def build_sorted_dictionary_of_rate_coefficients(config, species_name, data_file_dir):
@@ -133,18 +133,38 @@ def interpolate_rates_onto_matching_grids(config, species_name, rate_coefficient
     return interpolated_rate_coefficients
 
 
-def write_global_attributes(dataset: xr.Dataset, global_config: dict) -> xr.Dataset:
-    """Attach global configuration parameters to the dataset as attributes or DataArrays."""
+# Default output units for config globals, so the output is independent of the config's units
+global_units = {
+    "evolution_start": ureg.s,
+    "evolution_stop": ureg.s,
+    "ne_tau": ureg.m**-3 * ureg.s,
+}
+
+
+def write_global_attributes(dataset: xr.Dataset, global_config: dict, verbose: int = 0) -> xr.Dataset:
+    """Attach global configuration parameters to the dataset as attributes or DataArrays.
+
+    Globals in global_units are converted to those units and rounded to 6 significant figures, so that
+    float error from the conversion cannot defeat an exact lookup of the index. Conversion warns at
+    verbose >= 1; rounding that changes a value beyond float error warns at any verbosity.
+    """
     for attribute, value in global_config.items():
         if isinstance(value, dict):
             # Complex attributes (with units) are added as coordinates/DataArrays
+            quantity = Quantity(value["value"], value["units"])
+            if attribute in global_units and quantity.units != global_units[attribute]:
+                converted = convert_units(quantity, global_units[attribute])
+                rounded = np.vectorize(lambda x: float(f"{x:.6g}"), otypes=[float])(converted.magnitude)
+                description = f"{attribute} from '{value['units']}' to '{global_units[attribute]:~P}'"
+                if not np.allclose(rounded, converted.magnitude, rtol=1e-12, atol=0.0, equal_nan=True):
+                    warnings.warn(f"Rounded {description} to 6 significant figures.")
+                elif verbose:
+                    warnings.warn(f"Converted {description}.")
+                quantity = Quantity(rounded, converted.units)
             if np.ndim(value["value"]) >= 1:
-                dataset[attribute] = xr.DataArray(
-                    Quantity(value["value"], value["units"]),
-                    coords={f"dim_{attribute}": value["value"]},
-                )
+                dataset[attribute] = xr.DataArray(quantity, coords={f"dim_{attribute}": quantity.magnitude})
             else:
-                dataset[attribute] = Quantity(value["value"], value["units"])
+                dataset[attribute] = quantity
         else:
             # Simple metadata (strings/ints) added as attributes
             dataset[attribute] = value

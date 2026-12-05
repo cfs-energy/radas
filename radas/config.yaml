@@ -1,5 +1,5 @@
 globals:
-  # How long to run the time-integrator for (in s), used only with --time-evolution
+  # How long to run the time-integrator for, used only with --time-evolution
   evolution_start:
     value: 1.0E-8
     units: "s"
@@ -8,15 +8,17 @@ globals:
     value: 1.0E+2
     units: "s"
 
-  # electron density (ne) * residence time (tau) (in m^-3 s)
+  # electron density (ne) * residence time (tau)
+  # Kallenbach et al. 2018 uses 0.5e20 ms / m3 (for nitrogen-seeded detachment)
   ne_tau:
-    value: [0.5e+16, 0.5e+17, 0.5e+18]
-    units: "m^-3 s"
+    value: [1.0e+18, 1.0e+19, 0.5e+20, 1.0e+20, 1.0e+21]
+    units: "m^-3 ms"
   
   # Number of log-spaced points to use for electron density and electron temp.
   # Interpolation is used to map from raw data to points.
-  electron_density_resolution: 20
-  electron_temp_resolution: 80
+  # To disable interpolation, do not provide these inputs.
+  electron_density_resolution: 50
+  electron_temp_resolution: 100
 
 data_file_config:
   adf11:
