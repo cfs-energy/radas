@@ -22,7 +22,7 @@ the PR, say so in the AI tools used section. -->
 
 - [ ] `pytest` is green
 - [ ] Check against stored reference values passes (`poetry run python tests/generate_golden.py --check`, where the repo has the stored-values file): results are unchanged, or the source of every change is expected and the changes are summarised under "Impacts to users"
-- [ ] Coverage reported (`pytest --cov`) and at or above the `--cov-fail-under` value in `pyproject.toml`
+- [ ] Coverage reported (`pytest --cov`) and at or above the floor in `.github/coverage_floor`
 - [ ] Tests written for new features and for the edge cases they handle
 - [ ] `ruff check` and `ruff format --check` are clean (the same checks run in CI and in `pre-commit`)
 - [ ] Complexity within the ruff `C901` limit (`max-complexity` in `pyproject.toml`); any `# noqa: C901` is justified

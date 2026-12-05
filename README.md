@@ -109,7 +109,7 @@ to execute all of the tests in the `tests` folder.
 
 ### Checks before opening a PR
 ```bash
-poetry run pytest --cov-fail-under=81  # tests plus coverage; CI enforces the 81% floor, so a plain `pytest` or a partial run does not fail on it
+poetry run pytest --cov-fail-under="$(cat .github/coverage_floor)"  # tests plus coverage; CI enforces the floor in .github/coverage_floor, so a plain `pytest` or a partial run does not fail on it
 poetry run ty check           # type check
 pre-commit run --all-files    # ruff check and ruff format; `pre-commit install` (once) also rejects AI-attribution trailers in commit messages
 ```
