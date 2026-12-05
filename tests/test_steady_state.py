@@ -65,7 +65,7 @@ def test_infinite_ne_tau_is_detailed_balance():
     np.testing.assert_allclose(steady_state(ionisation, recombination, 1e40), fraction, rtol=1e-12)
 
 
-def synthetic_dataset(n=4, wide_rates=False, evolution_stop=1e2, ne_tau=(0.5e16, 0.5e17, 0.5e18)):
+def synthetic_dataset(n=4, wide_rates=False, evolution_stop=1e2, ne_tau=(0.5e16, 0.5e17, 0.5e18), ne_tau_units="m^-3 s"):
     """A small rate dataset with the variables run_radas_computation needs.
 
     wide_rates spans three decades of rate in each of ionisation and recombination, instead of one.
@@ -100,7 +100,7 @@ def synthetic_dataset(n=4, wide_rates=False, evolution_stop=1e2, ne_tau=(0.5e16,
         dict(
             evolution_start=dict(value=1e-8, units="s"),
             evolution_stop=dict(value=evolution_stop, units="s"),
-            ne_tau=dict(value=list(ne_tau), units="m^-3 s"),
+            ne_tau=dict(value=list(ne_tau), units=ne_tau_units),
         ),
     )
 
